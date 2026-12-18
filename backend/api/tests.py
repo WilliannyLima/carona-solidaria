@@ -1,3 +1,4 @@
+import json
 from datetime import timedelta
 from django.contrib.auth import get_user_model
 from django.test import TestCase
@@ -219,3 +220,15 @@ class RootRedirectTests(TestCase):
 
         docs_response = self.client.get(response["Location"])
         self.assertEqual(docs_response.status_code, 200)
+        self.assertContains(docs_response, 'id="swagger-ui"')
+        self.assertContains(docs_response, 'url: "/api/schema/"')
+        self.assertContains(docs_response, "Carona Solidária - API")
+
+    def test_schema_and_redoc_are_available(self):
+        schema = self.client.get("/api/schema/?format=json")
+        self.assertEqual(schema.status_code, 200)
+        self.assertEqual(json.loads(schema.content)["info"]["title"], "Carona Solidária - API")
+
+        redoc = self.client.get("/api/redoc/")
+        self.assertEqual(redoc.status_code, 200)
+        self.assertContains(redoc, "Carona Solidária - API")

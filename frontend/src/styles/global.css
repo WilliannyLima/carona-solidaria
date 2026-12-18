@@ -64,7 +64,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .panel-head { display: flex; margin-bottom: 18px; align-items: center; justify-content: space-between; gap: 12px; }
 .panel-head h2 { margin: 0 0 5px; font: 700 20px/1.25 ui-sans-serif, system-ui, sans-serif; letter-spacing: -.35px; }
 .panel-head p { font-size: 14px; }
-.filters, .form-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: end; gap: 15px; }
+.filters, .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 15px; }
 .field { display: flex; min-width: 0; flex-direction: column; gap: 7px; }
 .field label { color: #334f45; font-size: 13px; font-weight: 650; }
 .field input, .field select, .field textarea { width: 100%; min-height: 43px; padding: 10px 12px; border: 1px solid #cbd9ce; border-radius: var(--radius-small); background: #fff; color: var(--ink); }
@@ -126,17 +126,30 @@ th { color: var(--muted); font-size: 12px; letter-spacing: .5px; text-transform:
 .auth-shell { max-width: 490px; margin: 18px auto; }
 .auth-shell .panel { padding: 30px; }
 .auth-shell .form-grid { grid-template-columns: 1fr; }
-.vehicle-photo { display: grid; width: 100%; height: 150px; place-items: center; border-radius: 11px; background: #eaf0e9; color: #678176; object-fit: cover; }
-.stars { display: flex; gap: 3px; }
-.stars button { padding: 2px; border: 0; background: none; color: #b8c1bc; font-size: 29px; }
-.stars button.selected { color: #d59a2c; }
-.inline-form { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; }
-.inline-form .field { min-width: min(180px, 100%); flex: 1; }
+.vehicle-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 15px; }
+.vehicle-preview { grid-column: 1 / -1; width: 180px; height: 120px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-small); background: var(--green-wash); }
+.vehicle-preview img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.vehicle-form-actions { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
+.vehicle-grid { display: grid; grid-template-columns: 1fr; }
+.vehicle-card { display: grid; grid-template-columns: minmax(150px, 38%) minmax(0, 1fr); min-height: 180px; overflow: hidden; border: 1px solid var(--line); border-radius: 15px; background: #fff; box-shadow: var(--shadow); }
+.vehicle-card:hover { transform: translateY(-2px); border-color: #a9c5b1; box-shadow: var(--shadow-hover); }
+.vehicle-card-photo { width: 100%; height: 100%; min-height: 180px; overflow: hidden; background: #eaf0e9; }
+.vehicle-card-photo img { display: block; width: 100%; height: 100%; min-height: 180px; object-fit: cover; }
+.vehicle-card-photo span { display: grid; width: 100%; height: 100%; min-height: 180px; place-items: center; color: #678176; font-size: 38px; }
+.vehicle-card-content { display: flex; min-width: 0; padding: 18px; flex-direction: column; justify-content: space-between; gap: 14px; }
+.vehicle-card-content h3 { margin: 0 0 7px; overflow-wrap: anywhere; font: 700 18px/1.25 ui-sans-serif, system-ui, sans-serif; }
+.vehicle-card-content p { margin: 0; overflow-wrap: anywhere; color: var(--muted); font-size: 14px; }
+.vehicle-photo { display: block; width: 100%; height: 150px; overflow: hidden; border-radius: 11px; background: #eaf0e9; color: #678176; object-fit: cover; }
 
 @media (max-width: 900px) {
   .search-panel .filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .search-panel .filters .field:nth-of-type(6) { grid-column: auto; }
   .search-panel .filters .check-field { grid-column: span 2; }
+  .vehicle-form { grid-template-columns: 1fr; }
+  .vehicle-preview { width: 100%; }
+  .vehicle-card { grid-template-columns: 1fr; }
+  .vehicle-card-photo, .vehicle-card-photo img, .vehicle-card-photo span { height: 190px; min-height: 190px; }
+  .vehicle-card-content { min-height: 130px; }
 }
 @media (max-width: 760px) {
   .topbar-inner { height: 66px; padding: 0 19px; }
