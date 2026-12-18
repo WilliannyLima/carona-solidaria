@@ -71,3 +71,11 @@ Backend: `py manage.py test`. Frontend: `npm test`, `npm run lint` e `npm run bu
 ## Publicação
 
 Configure HTTPS, `DEBUG=False`, `SECRET_KEY`, `ALLOWED_HOSTS`, CORS e CSRF no ambiente de hospedagem. Execute migrações e `collectstatic`; publique o cliente com `VITE_API_URL` apontando para a API HTTPS. Deploy e cadastro de contas/imagens de demonstração em serviço externo ainda precisam ser realizados na hospedagem.
+
+## Comunicação dos serviços
+
+- API oficial de agendamentos: `http://localhost:8000/api`.
+- Backend Django do Carona Solidária: `http://localhost:8001/api`.
+- Frontend Vite: `http://localhost:5173`.
+
+O React aponta para o backend próprio pela variável `VITE_API_URL`. O backend próprio mantém os dados de caronas e reserva e usa `OFFICIAL_API_URL` apenas para comunicação com a API oficial de agendamentos.

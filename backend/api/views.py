@@ -1,4 +1,5 @@
 from datetime import timedelta
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.db.models import Avg, Count, Q
@@ -9,9 +10,11 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.generics import CreateAPIView, GenericAPIView, RetrieveUpdateAPIView
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from .filters import CaronaFilter, ReservaFilter
 from .models import Avaliacao, Carona, Ponto, Reserva, Veiculo
+from .official_api import OfficialApiClient
 from .permissions import DonoDaInstancia, SomenteAdmin, SomenteAdminEscreve
 from .serializers import (AlterarSenhaSerializer, AvaliacaoSerializer, CadastroSerializer, CaronaSerializer, LoginSerializer, PerfilPublicoUsuarioSerializer, PontoSerializer, ReservaSerializer, UsuarioSerializer, VeiculoSerializer)
 
@@ -170,3 +173,11 @@ class UsuarioViewSet(viewsets.ReadOnlyModelViewSet):
     @action(detail=True, methods=["post"], permission_classes=[SomenteAdmin])
     def desbloquear(self, request, pk=None):
         user = self.get_object(); user.is_active = True; user.save(update_fields=["is_active"]); return Response({"id": user.id, "is_active": user.is_active})
+
+class OficialStatusView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request):
+        result = OfficialApiClient().status()
+        return Response(result, status=status.HTTP_200_OK if result["available"] else status.HTTP_502_BAD_GATEWAY)
