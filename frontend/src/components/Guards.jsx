@@ -1,0 +1,2 @@
+import {Navigate,Outlet,useLocation} from 'react-router-dom';import {useAuth} from '../contexts/AuthContext.jsx';
+export function Protected({admin=false,userOnly=false}){const {user,loading}=useAuth(),location=useLocation();if(loading)return <p className="loading">Carregando sessão…</p>;if(!user)return <Navigate to="/entrar" state={{from:location.pathname}} replace/>;if(admin&&!user.is_staff)return <Navigate to="/caronas" replace/>;if(userOnly&&user.is_staff)return <Navigate to="/admin/usuarios" replace/>;return <Outlet/>}
