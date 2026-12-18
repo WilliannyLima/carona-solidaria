@@ -13,7 +13,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from .filters import CaronaFilter, ReservaFilter
 from .models import Avaliacao, Carona, Ponto, Reserva, Veiculo
 from .permissions import DonoDaInstancia, SomenteAdmin, SomenteAdminEscreve
-from .serializers import (AlterarSenhaSerializer, AvaliacaoSerializer, CadastroSerializer, CaronaSerializer, LoginSerializer, PontoSerializer, ReservaSerializer, UsuarioSerializer, VeiculoSerializer)
+from .serializers import (AlterarSenhaSerializer, AvaliacaoSerializer, CadastroSerializer, CaronaSerializer, LoginSerializer, PerfilPublicoUsuarioSerializer, PontoSerializer, ReservaSerializer, UsuarioSerializer, VeiculoSerializer)
 
 User = get_user_model()
 
@@ -72,7 +72,8 @@ class CaronaViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         qs = Carona.objects.select_related("motorista", "veiculo", "origem", "destino").annotate(_avaliacao=Avg("motorista__avaliacoes_recebidas__nota"))
         if self.action == "minhas": return qs.filter(motorista=self.request.user)
-        if self.action in ["reservas", "cancelar", "realizar", "partial_update", "update"]: return qs.filter(motorista=self.request.user)
+        if self.action in ["partial_update", "update"]: return qs
+        if self.action in ["reservas", "cancelar", "realizar"]: return qs.filter(motorista=self.request.user)
         if self.action == "retrieve": return qs
         return qs.filter(status=Carona.Status.ABERTA, saida__gt=timezone.now())
     def get_permissions(self):
@@ -153,13 +154,13 @@ class AvaliacaoViewSet(viewsets.ModelViewSet):
 class UsuarioViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = UsuarioSerializer; permission_classes = [IsAuthenticated]
     search_fields = ["first_name", "email"]; ordering_fields = ["nota_media"]; filterset_fields = ["is_active"]
+    def get_serializer_class(self):
+        if self.action == "retrieve": return PerfilPublicoUsuarioSerializer
+        return super().get_serializer_class()
     def get_queryset(self):
-        qs = User.objects.all().annotate(nota_media=Avg("avaliacoes_recebidas__nota"), caronas_oferecidas=Count("caronas", distinct=True))
+        qs = User.objects.all().order_by("id").annotate(nota_media=Avg("avaliacoes_recebidas__nota"), caronas_oferecidas=Count("caronas", distinct=True))
         if self.action == "list": return qs if self.request.user.is_staff else qs.none()
         return qs
-    def retrieve(self, request, *args, **kwargs):
-        user = self.get_object(); reviews = user.avaliacoes_recebidas.select_related("autor", "carona").order_by("-id")[:5]
-        return Response({"id": user.id, "nome": user.first_name.split()[0] if user.first_name else "Usuário", "nota_media": user.avaliacoes_recebidas.aggregate(media=Avg("nota"))["media"] or 0, "caronas_oferecidas": user.caronas.count(), "caronas_realizadas": user.caronas.filter(status=Carona.Status.REALIZADA).count(), "avaliacoes": [{"id": r.id, "nota": r.nota, "comentario": r.comentario, "autor_nome": r.autor.first_name.split()[0] if r.autor.first_name else "Usuário"} for r in reviews]})
     def get_permissions(self): return [SomenteAdmin()] if self.action in ["list", "bloquear", "desbloquear"] else [IsAuthenticated()]
     @action(detail=True, methods=["post"], permission_classes=[SomenteAdmin])
     def bloquear(self, request, pk=None):

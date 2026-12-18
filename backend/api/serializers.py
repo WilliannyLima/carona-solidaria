@@ -29,6 +29,8 @@ class CadastroSerializer(serializers.Serializer):
         user = User.objects.create_user(username=data["email"], email=data["email"], first_name=data["nome"], password=data["senha"], is_staff=False, is_superuser=False)
         Perfil.objects.create(usuario=user, telefone=data["telefone"])
         return user
+    def to_representation(self, instance):
+        return {"nome": instance.first_name, "email": instance.email, "telefone": instance.perfil.telefone}
 
 class LoginSerializer(TokenObtainPairSerializer):
     def validate(self, attrs):
@@ -53,6 +55,33 @@ class UsuarioSerializer(serializers.ModelSerializer):
         instance = super().update(instance, validated_data)
         if "telefone" in profile: Perfil.objects.update_or_create(usuario=instance, defaults={"telefone": profile["telefone"]})
         return instance
+
+class AvaliacaoPublicaSerializer(serializers.ModelSerializer):
+    autor_nome = serializers.SerializerMethodField()
+    class Meta:
+        model = Avaliacao
+        fields = ["id", "nota", "comentario", "autor_nome"]
+    def get_autor_nome(self, obj):
+        return obj.autor.first_name.split()[0] if obj.autor.first_name else "Usuário"
+
+class PerfilPublicoUsuarioSerializer(serializers.ModelSerializer):
+    nome = serializers.SerializerMethodField()
+    nota_media = serializers.SerializerMethodField()
+    caronas_oferecidas = serializers.IntegerField(read_only=True)
+    caronas_realizadas = serializers.SerializerMethodField()
+    avaliacoes = serializers.SerializerMethodField()
+    class Meta:
+        model = User
+        fields = ["id", "nome", "nota_media", "caronas_oferecidas", "caronas_realizadas", "avaliacoes"]
+    def get_nome(self, obj):
+        return obj.first_name.split()[0] if obj.first_name else "Usuário"
+    def get_nota_media(self, obj):
+        return obj.avaliacoes_recebidas.aggregate(media=Avg("nota"))["media"] or 0
+    def get_caronas_realizadas(self, obj):
+        return obj.caronas.filter(status=Carona.Status.REALIZADA).count()
+    def get_avaliacoes(self, obj):
+        reviews = obj.avaliacoes_recebidas.select_related("autor").order_by("-id")[:5]
+        return AvaliacaoPublicaSerializer(reviews, many=True, context=self.context).data
 
 class AlterarSenhaSerializer(serializers.Serializer):
     senha_atual = serializers.CharField(write_only=True)
@@ -146,6 +175,14 @@ class ReservaSerializer(serializers.ModelSerializer):
         model = Reserva
         fields = ["id", "passageiro", "passageiro_nome", "passageiro_dados", "nota_media", "telefone", "carona", "carona_dados", "mensagem", "status", "criada_em"]
         read_only_fields = ["id", "passageiro", "status", "criada_em"]
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        request = self.context.get("request")
+        if request and not request.user.is_staff and instance.carona.motorista_id != request.user.id:
+            data.pop("telefone", None)
+            if isinstance(data.get("passageiro_dados"), dict):
+                data["passageiro_dados"].pop("telefone", None)
+        return data
     def validate(self, attrs):
         ride = attrs.get("carona")
         if not ride: return attrs
@@ -166,6 +203,7 @@ class AvaliacaoSerializer(serializers.ModelSerializer):
         read_only_fields = ["id", "autor"]
     def validate(self, attrs):
         ride, target, user = attrs["carona"], attrs["avaliado"], self.context["request"].user
+        if user == target: raise serializers.ValidationError({"avaliado": "Você não pode avaliar a si mesmo."})
         if ride.status != Carona.Status.REALIZADA: raise serializers.ValidationError({"carona": "A carona ainda não foi realizada."})
         if user == ride.motorista:
             if not ride.reservas.filter(passageiro=target, status=Reserva.Status.ACEITA).exists(): raise serializers.ValidationError({"avaliado": "Avalie apenas passageiros aceitos nesta carona."})
