@@ -1,6 +1,7 @@
 from datetime import timedelta
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+from django.urls import reverse
 from django.utils import timezone
 from rest_framework.test import APIClient
 from .models import Avaliacao, Carona, Perfil, Ponto, Reserva, Veiculo
@@ -208,3 +209,13 @@ class CaronaApiTests(TestCase):
             with self.subTest(method=method.__name__):
                 response = method(review_url, {"nota":1}, format="json") if method != self.client.delete else method(review_url)
                 self.assertEqual(response.status_code, 405)
+
+class RootRedirectTests(TestCase):
+    def test_root_redirects_to_swagger_docs(self):
+        response = self.client.get("/")
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response["Location"], reverse("swagger-ui"))
+
+        docs_response = self.client.get(response["Location"])
+        self.assertEqual(docs_response.status_code, 200)
